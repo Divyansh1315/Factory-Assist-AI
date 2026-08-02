@@ -41,7 +41,7 @@ COPY server ./server
 COPY scripts ./scripts
 
 # Copy bundled data files
-COPY "data copy" "./data copy"
+COPY ["data copy", "./data copy"]
 
 # Set production environment defaults
 ENV NODE_ENV=production
