@@ -1,0 +1,287 @@
+/* ===== Enterprise Global Polish ===== */
+
+/* Prevent text cursor on non-editable elements */
+*, *::before, *::after {
+  cursor: default;
+  caret-color: transparent;
+}
+input, textarea, [contenteditable="true"] {
+  cursor: text;
+  caret-color: auto;
+}
+a, button, [role="button"], select, label[for], .prompt-chip, .nav-link {
+  cursor: pointer;
+}
+
+/* Page Transitions */
+.main-content {
+  animation: pageEnter 0.3s ease-out;
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Card Hover Elevation */
+.kpi-card:hover, .dash-kpi:hover, .pm-kpi:hover,
+.docs-quick-card:hover, .rpt-template-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* Smooth Transitions on All Interactive Elements */
+button, a, .nav-link, .kpi-card, .dash-kpi, .pm-kpi,
+.pm-card, .docs-result-card, .rpt-template-card, .prompt-chip {
+  transition: all 0.15s ease;
+}
+
+/* NavBar Polish */
+.navbar {
+  box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+}
+
+.nav-link {
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--white);
+  border-radius: 0 2px 2px 0;
+}
+
+/* Consistent Section Spacing */
+.dash-page, .pm-page, .docs-page, .rpt-page, .chat-page-v2 {
+  padding-bottom: 32px;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gray-300);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gray-400);
+}
+
+/* Focus States */
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Enterprise Badge Polish */
+.badge {
+  letter-spacing: 0.3px;
+  font-weight: 600;
+}
+
+/* Table Row Transitions */
+.data-table tbody tr {
+  transition: background 0.1s;
+}
+
+/* Consistent Card Borders */
+.dash-left, .dash-right, .docs-results-panel, .docs-preview-panel,
+.rpt-preview, .pm-card {
+  border: 1px solid var(--gray-100);
+}
+
+/* NavBar User Section Polish */
+.navbar-user {
+  background: rgba(255,255,255,0.03);
+}
+
+.user-info {
+  padding: 8px 0;
+}
+
+/* Footer Branding (subtle) */
+.navbar::after {
+  content: 'Powered by Amazon Bedrock';
+  display: block;
+  padding: 12px 16px;
+  font-size: 9px;
+  color: var(--gray-600);
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+
+/* Loading Pulse Animation (reusable) */
+@keyframes shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: 200px 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-50) 50%, var(--gray-100) 75%);
+  background-size: 400px 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius);
+}
+
+/* Notification Toast (simple) */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  background: var(--gray-900);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-size: 13px;
+  box-shadow: var(--shadow-lg);
+  z-index: 1000;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Responsive Global */
+@media (max-width: 1024px) {
+  .main-content {
+    padding: 16px 20px;
+  }
+}
+
+
+/* ─── Global Dark Mode Compatibility ─────────────────────── */
+/* Ensures all components using hardcoded --white/--gray-* adapt to dark mode */
+
+/* Base surfaces */
+html.dark .app-layout { background: var(--background); }
+html.dark .main-content { background: var(--background); }
+
+/* Data tables */
+html.dark .data-table th { background: var(--table-header); color: var(--text-primary); border-color: var(--table-border); }
+html.dark .data-table td { color: var(--text-secondary); border-color: var(--table-border); }
+html.dark .data-table tbody tr:hover { background: var(--table-row-hover); }
+
+/* Machine list filters */
+html.dark .machine-filter-input { background: var(--input-bg); border-color: var(--input-border); color: var(--input-text); }
+html.dark .machine-filter-input::placeholder { color: var(--input-placeholder); }
+html.dark .machine-filter-select { background: var(--input-bg); border-color: var(--input-border); color: var(--input-text); }
+html.dark .machine-filter-clear { background: var(--surface-secondary); color: var(--text-muted); }
+html.dark .machine-filter-count { color: var(--text-muted); }
+
+/* KPI cards in App.css */
+html.dark .kpi-card { background: var(--card); box-shadow: var(--shadow-sm); }
+html.dark .kpi-value { color: var(--heading); }
+html.dark .kpi-label { color: var(--text-muted); }
+
+/* Buttons */
+html.dark .btn-secondary { background: var(--card); border-color: var(--border); color: var(--text-secondary); }
+html.dark .btn-secondary:hover { background: var(--card-hover); border-color: var(--border-strong); }
+
+/* Form elements */
+html.dark .form-group label { color: var(--text-secondary); }
+html.dark .form-group input, html.dark .form-group select { background: var(--input-bg); border-color: var(--input-border); color: var(--input-text); }
+html.dark .form-group input:focus, html.dark .form-group select:focus { border-color: var(--input-focus-border); }
+
+/* Result cards */
+html.dark .result-card { background: var(--card); border-color: var(--border); }
+html.dark .result-header h4 { color: var(--heading); }
+html.dark .result-content { color: var(--text-secondary); }
+html.dark .result-citation { color: var(--text-muted); }
+
+/* Risk cards */
+html.dark .risk-card { background: var(--card); border-color: var(--border); }
+html.dark .risk-card-left h4 { color: var(--heading); }
+
+/* Search inputs */
+html.dark .search-input { background: var(--input-bg); border-color: var(--input-border); color: var(--input-text); }
+html.dark .search-input:focus { border-color: var(--input-focus-border); }
+html.dark .chat-input { background: var(--input-bg); border-color: var(--input-border); color: var(--input-text); }
+
+/* Empty state */
+html.dark .empty-state { color: var(--text-muted); }
+html.dark .empty-state h3 { color: var(--heading); }
+
+/* Machine detail */
+html.dark .machine-detail-placeholder { color: var(--text-muted); }
+html.dark .machine-detail h3 { color: var(--heading); }
+
+/* Info/Error banners */
+html.dark .info-banner { background: var(--badge-success-bg); border-color: var(--success); color: var(--badge-success-text); }
+html.dark .error-banner { background: var(--badge-danger-bg); border-color: var(--danger); color: var(--badge-danger-text); }
+
+/* Page titles */
+html.dark .page-title { color: var(--heading); }
+html.dark .page-subtitle { color: var(--text-muted); }
+
+/* Badges */
+html.dark .badge-success { background: var(--badge-success-bg); color: var(--badge-success-text); }
+html.dark .badge-warning { background: var(--badge-warning-bg); color: var(--badge-warning-text); }
+html.dark .badge-danger { background: var(--badge-danger-bg); color: var(--badge-danger-text); }
+html.dark .badge-default { background: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
+
+/* Chat history select */
+html.dark .chat-history-select { background: var(--input-bg); border-color: var(--input-border); color: var(--input-text); }
+
+/* Command Palette */
+html.dark .cmd-palette { background: var(--card); border: 1px solid var(--border); }
+html.dark .cmd-palette-input { background: var(--input-bg); color: var(--input-text); }
+html.dark .cmd-palette-input::placeholder { color: var(--input-placeholder); }
+html.dark .cmd-palette-input-wrap { border-bottom-color: var(--border); }
+html.dark .cmd-palette-item { color: var(--text-secondary); }
+html.dark .cmd-palette-item--selected { background: var(--primary-light); color: var(--primary); }
+html.dark .cmd-palette-item-title { color: var(--text-primary); }
+html.dark .cmd-palette-item-subtitle { color: var(--text-muted); }
+html.dark .cmd-palette-item-category { color: var(--text-muted); }
+html.dark .cmd-palette-footer { background: var(--surface-secondary); border-top-color: var(--border); color: var(--text-muted); }
+html.dark .cmd-palette-empty { color: var(--text-muted); }
+
+/* Executive Briefing Modal */
+html.dark .executive-briefing { background: var(--card); }
+html.dark .executive-briefing-header { border-bottom-color: var(--border); }
+html.dark .executive-briefing-title { color: var(--heading); }
+html.dark .executive-briefing-time { color: var(--text-muted); }
+html.dark .executive-briefing-close { color: var(--text-muted); }
+html.dark .eb-section-title { color: var(--heading); }
+html.dark .eb-kpi { background: var(--surface-secondary); border: 1px solid var(--border); }
+html.dark .eb-kpi-value { color: var(--heading); }
+html.dark .eb-kpi-label { color: var(--text-muted); }
+html.dark .eb-actions-list li { color: var(--text-secondary); }
+html.dark .eb-event { background: var(--surface-secondary); border-bottom-color: var(--border); }
+html.dark .eb-event-date { color: var(--text-muted); }
+html.dark .eb-event-machine { color: var(--text-primary); }
+html.dark .eb-event-issue { color: var(--text-secondary); }
+
+/* ExplainWithAI Panel */
+html.dark .explain-ai-panel { background: var(--card); border: 1px solid var(--border); }
+html.dark .explain-ai-title { color: var(--heading); }
+html.dark .explain-ai-purpose { color: var(--text-secondary); }
+html.dark .explain-ai-section h5 { color: var(--heading); }
+html.dark .explain-ai-actions li { color: var(--text-secondary); }
+html.dark .explain-ai-tips li { color: var(--text-muted); }
+html.dark .explain-ai-shortcut { background: var(--surface-secondary); color: var(--text-muted); border-color: var(--border); }
+html.dark .explain-ai-shortcut kbd { background: var(--surface-tertiary); color: var(--text-primary); border-color: var(--border-strong); }
+
+/* Proactive Suggestions / Copilot Bar */
+html.dark .copilot-bar { color: var(--text-secondary); }
+
+/* Notification Center */
+html.dark .toast { background: var(--card); color: var(--text-primary); border: 1px solid var(--border); }
+
+/* Selection highlight */
+html.dark ::selection { background: var(--primary-light); color: var(--text-primary); }

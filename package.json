@@ -1,0 +1,60 @@
+{
+  "name": "factory-assist",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/run-app.js",
+    "dev:client": "vite",
+    "server": "node server/index.js",
+    "dev:all": "node scripts/run-app.js",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "node scripts/run-app.js --preview",
+    "preview:client": "vite preview",
+    "start": "node scripts/start-production.js",
+    "deploy:lan": "node scripts/start-production.js --build",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1100.0",
+    "@aws-sdk/client-quicksight": "^3.1100.0",
+    "@aws-sdk/client-s3": "3.1100.0",
+    "@langchain/textsplitters": "^1.0.1",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "faiss-node": "^0.5.1",
+    "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.12.0",
+    "pdfkit": "^0.19.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.2",
+    "uuid": "^14.0.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "eslint": "^10.8.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "fast-check": "^4.9.0",
+    "globals": "^17.7.0",
+    "vite": "^8.2.0",
+    "vitest": "^4.1.10"
+  },
+  "description": "This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.",
+  "main": "eslint.config.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "directories": {
+    "doc": "docs"
+  }
+}

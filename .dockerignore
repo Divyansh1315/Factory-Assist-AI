@@ -1,0 +1,40 @@
+# Dependencies (rebuilt inside container)
+node_modules
+
+# Build output (rebuilt inside container)
+dist
+dist-ssr
+
+# Git
+.git
+.gitignore
+
+# IDE / editor
+.vscode
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment (injected at runtime via docker-compose)
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Docs / non-essential
+docs
+*.pptx
+README.md
+rag-test.txt
+cred-check.txt
+scripts/aws-result.txt

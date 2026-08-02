@@ -1,0 +1,34 @@
+services:
+  factory-assist:
+    build: .
+    container_name: factory-assist
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      # AWS Credentials (use temporary session credentials or IAM role)
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
+
+      # Bedrock configuration
+      - BEDROCK_MODEL_ID=${BEDROCK_MODEL_ID:-amazon.nova-lite-v1:0}
+      - BEDROCK_MAX_TOKENS=${BEDROCK_MAX_TOKENS:-2048}
+      - BEDROCK_EMBED_MODEL_ID=${BEDROCK_EMBED_MODEL_ID:-amazon.titan-embed-text-v2:0}
+      - BEDROCK_EMBED_DIMENSIONS=${BEDROCK_EMBED_DIMENSIONS:-1024}
+
+      # Auth
+      - JWT_SECRET=${JWT_SECRET}
+
+      # Server
+      - PORT=3001
+      - NODE_ENV=production
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('net');const s=net.connect(3001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
