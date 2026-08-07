@@ -115,7 +115,7 @@ function enhanceMachine(item, allMachines, allLogs, plantStats) {
     aiAssessment: generateAIAssessment(item, machine, machineLogs),
 
     // Remaining Useful Life
-    rul: predictRUL(item, machineLogs),
+    rul: predictRUL(item, machine, machineLogs),
 
     // Decision factors
     decisionFactors: generateDecisionFactors(item, machineLogs),
@@ -185,7 +185,7 @@ function generateAIAssessment(item, machine, logs) {
 
 // ─── RUL Prediction ─────────────────────────────────────────────────────
 
-function predictRUL(item, logs) {
+function predictRUL(item, machine, logs) {
   if (item.insufficientData || !item.factors) return null;
 
   const { daysSinceLastMaint, failureCount90d, mtbfDeviationPct } = item.factors;
@@ -201,16 +201,105 @@ function predictRUL(item, logs) {
 
   // Predicted failure mode
   const failureMode = predictFailureMode(logs);
+  const impact = estimateMaintenanceImpact(item, machine, logs);
 
   return {
     daysRemaining,
     confidence: Math.round(confidence),
     predictedFailure: failureMode,
     probability: daysRemaining <= 7 ? 'High' : daysRemaining <= 14 ? 'Medium' : 'Low',
-    estimatedDowntimeHours: failureCount90d > 2 ? 6 : failureCount90d > 0 ? 3 : 2,
-    estimatedRepairCost: failureCount90d > 2 ? 35000 : failureCount90d > 0 ? 18000 : 10000,
-    costIfIgnored: failureCount90d > 2 ? 85000 : failureCount90d > 0 ? 48000 : 25000
+    ...impact
   };
+}
+
+/**
+ * Estimate machine-specific maintenance impact from its observed history,
+ * machine type, and current risk factors. Observed workbook values take
+ * precedence; type-based baselines are used only when those values are absent.
+ */
+function estimateMaintenanceImpact(item, machine, logs) {
+  const riskFactor = Math.min(1, Math.max(0, item.riskScore / 100));
+  const historyFactor = Math.min(1, logs.length / 8);
+  const typeProfile = getMachineTypeProfile(machine);
+
+  const observedDurations = logs
+    .map(log => firstPositiveNumber(log, [
+      'Repair_Duration_Hours', 'MTTR_Hours', 'Downtime_Hours', 'duration', 'Duration'
+    ]))
+    .filter(value => value !== null);
+
+  const averageDowntime = observedDurations.length > 0
+    ? observedDurations.reduce((sum, value) => sum + value, 0) / observedDurations.length
+    : typeProfile.downtimeHours;
+
+  // Risk and repeated maintenance increase the expected outage for this machine.
+  const estimatedDowntimeHours = roundTo(
+    Math.min(24, Math.max(1, averageDowntime * (0.8 + riskFactor * 0.6 + historyFactor * 0.15))),
+    0.1
+  );
+
+  const observedRepairCosts = logs
+    .map(log => firstPositiveNumber(log, [
+      'Repair_Cost', 'Repair_Cost_INR', 'Maintenance_Cost', 'Cost_INR', 'Cost', 'cost'
+    ]))
+    .filter(value => value !== null);
+
+  const averageRepairCost = observedRepairCosts.length > 0
+    ? observedRepairCosts.reduce((sum, value) => sum + value, 0) / observedRepairCosts.length
+    : 6500 + estimatedDowntimeHours * 2200 * typeProfile.costMultiplier;
+
+  const estimatedRepairCost = roundTo(
+    averageRepairCost * (0.9 + riskFactor * 0.25),
+    500
+  );
+
+  const configuredProductionRate = firstPositiveNumber(machine, [
+    'Production_Loss_Per_Hour', 'Production_Rate_Per_Hour', 'Hourly_Production_Value'
+  ]);
+  const productionRatePerHour = configuredProductionRate || typeProfile.productionRatePerHour;
+  const failurePressure = Math.min(5, item.factors.failureCount90d || 0) * 3000;
+  const costIfIgnored = roundTo(
+    estimatedRepairCost +
+      estimatedDowntimeHours * productionRatePerHour * (0.65 + riskFactor * 0.75) +
+      failurePressure,
+    500
+  );
+
+  return { estimatedDowntimeHours, estimatedRepairCost, costIfIgnored };
+}
+
+function getMachineTypeProfile(machine) {
+  const machineType = String(machine.Machine_Type || machine.Type || machine.machine_type || machine.type || '').toLowerCase();
+
+  if (machineType.includes('cnc')) {
+    return { downtimeHours: 4.5, costMultiplier: 1.35, productionRatePerHour: 15000 };
+  }
+  if (machineType.includes('hydraulic') || machineType.includes('press')) {
+    return { downtimeHours: 5, costMultiplier: 1.25, productionRatePerHour: 12000 };
+  }
+  if (machineType.includes('conveyor')) {
+    return { downtimeHours: 3, costMultiplier: 0.85, productionRatePerHour: 9000 };
+  }
+  if (machineType.includes('robot')) {
+    return { downtimeHours: 4, costMultiplier: 1.4, productionRatePerHour: 18000 };
+  }
+  if (machineType.includes('compressor')) {
+    return { downtimeHours: 4.5, costMultiplier: 1.15, productionRatePerHour: 12000 };
+  }
+
+  return { downtimeHours: 3.5, costMultiplier: 1, productionRatePerHour: 10000 };
+}
+
+function firstPositiveNumber(record, keys) {
+  for (const key of keys) {
+    const value = Number.parseFloat(record?.[key]);
+    if (Number.isFinite(value) && value > 0) return value;
+  }
+  return null;
+}
+
+function roundTo(value, increment) {
+  return Math.round(value / increment) * increment;
 }
 
 function predictFailureMode(logs) {
@@ -312,25 +401,93 @@ function estimateBusinessImpact(item, machine) {
 
 function generateActions(item, machine, logs) {
   const actions = [];
+  const machineName = item.machineName || machine.Machine_Name || 'this machine';
+  const machineType = String(machine.Machine_Type || machine.Type || machine.machine_type || machine.type || '').toLowerCase();
+  const f = item.factors || {};
+  const predictedFailure = item.rul?.predictedFailure || predictFailureMode(logs);
 
+  // ─ Scheduling urgency (risk-dependent) ─
   if (item.isHighRisk) {
-    actions.push({ text: 'Schedule immediate preventive maintenance', priority: 'Critical', icon: '🔧' });
+    actions.push({ text: `Schedule immediate preventive maintenance for ${machineName}`, priority: 'Critical', icon: '🔧' });
+  } else if (item.riskScore > 60) {
+    actions.push({ text: `Schedule preventive maintenance for ${machineName} within 3 days`, priority: 'High', icon: '📅' });
   } else if (item.riskScore > 40) {
-    actions.push({ text: 'Schedule preventive maintenance within 7 days', priority: 'High', icon: '📅' });
+    actions.push({ text: `Plan preventive maintenance for ${machineName} within 7 days`, priority: 'High', icon: '📅' });
+  } else {
+    actions.push({ text: `Continue routine monitoring of ${machineName}`, priority: 'Low', icon: '✅' });
   }
 
-  if (item.factors?.failureCount90d > 0) {
-    actions.push({ text: 'Inspect components related to recent failures', priority: 'High', icon: '🔍' });
+  // ─ Failure-mode specific action ─
+  const failureLower = predictedFailure.toLowerCase();
+  if (failureLower.includes('bearing') || failureLower.includes('vibration')) {
+    actions.push({ text: 'Inspect bearings and perform vibration analysis', priority: 'High', icon: '🔩' });
+  } else if (failureLower.includes('hydraulic') || failureLower.includes('leak') || failureLower.includes('seal')) {
+    actions.push({ text: 'Check hydraulic seals and fluid levels for leaks', priority: 'High', icon: '💧' });
+  } else if (failureLower.includes('electrical') || failureLower.includes('motor') || failureLower.includes('wiring')) {
+    actions.push({ text: 'Perform electrical insulation and wiring inspection', priority: 'High', icon: '⚡' });
+  } else if (failureLower.includes('belt') || failureLower.includes('conveyor') || failureLower.includes('alignment')) {
+    actions.push({ text: 'Check belt tension, alignment, and roller condition', priority: 'High', icon: '🔗' });
+  } else if (failureLower.includes('overheat') || failureLower.includes('thermal') || failureLower.includes('temperature')) {
+    actions.push({ text: 'Inspect cooling system and thermal sensors', priority: 'High', icon: '🌡️' });
+  } else if (failureLower.includes('tool') || failureLower.includes('wear') || failureLower.includes('spindle')) {
+    actions.push({ text: 'Inspect tooling wear and spindle runout', priority: 'High', icon: '🛠️' });
+  } else if (failureLower.includes('lubrication') || failureLower.includes('friction')) {
+    actions.push({ text: 'Perform full lubrication service on moving components', priority: 'High', icon: '🛢️' });
+  } else if (f.failureCount90d > 0) {
+    actions.push({ text: `Investigate root cause of recent ${predictedFailure} events`, priority: 'High', icon: '🔍' });
   }
 
-  if (item.factors?.daysSinceLastMaint > 45) {
-    actions.push({ text: 'Perform full lubrication service', priority: 'Medium', icon: '🛢' });
+  // ─ Machine-type-specific maintenance ─
+  if (machineType.includes('cnc')) {
+    if (f.daysSinceLastMaint > 30) {
+      actions.push({ text: 'Run CNC axis calibration and backlash compensation check', priority: 'Medium', icon: '📐' });
+    } else {
+      actions.push({ text: 'Verify CNC spindle alignment and coolant flow', priority: 'Medium', icon: '🧊' });
+    }
+  } else if (machineType.includes('hydraulic') || machineType.includes('press')) {
+    if (f.daysSinceLastMaint > 45) {
+      actions.push({ text: 'Replace hydraulic filters and test pressure relief valves', priority: 'Medium', icon: '🔄' });
+    } else {
+      actions.push({ text: 'Check hydraulic oil quality and cylinder integrity', priority: 'Medium', icon: '🛢️' });
+    }
+  } else if (machineType.includes('conveyor')) {
+    actions.push({ text: 'Inspect conveyor idlers, scraper blades, and emergency stops', priority: 'Medium', icon: '🔗' });
+  } else if (machineType.includes('robot')) {
+    actions.push({ text: 'Verify robot joint torque limits and teach-point accuracy', priority: 'Medium', icon: '🤖' });
+  } else if (machineType.includes('compressor')) {
+    actions.push({ text: 'Check compressor intake filters and drain condensate traps', priority: 'Medium', icon: '💨' });
+  } else if (machineType.includes('lathe') || machineType.includes('turning')) {
+    actions.push({ text: 'Inspect lathe chuck jaws and tailstock alignment', priority: 'Medium', icon: '🔧' });
+  } else if (machineType.includes('welding') || machineType.includes('weld')) {
+    actions.push({ text: 'Inspect welding torch tip, gas flow, and wire feed mechanism', priority: 'Medium', icon: '🔥' });
+  } else if (f.daysSinceLastMaint > 45) {
+    actions.push({ text: 'Perform full lubrication and mechanical inspection', priority: 'Medium', icon: '🛢️' });
+  } else {
+    actions.push({ text: 'Verify operating parameters and sensor calibration', priority: 'Medium', icon: '📐' });
   }
 
-  actions.push({ text: 'Verify operating parameters and calibration', priority: 'Medium', icon: '📐' });
+  // ─ History-based action ─
+  if (logs.length > 0) {
+    const recentLog = logs.sort((a, b) => {
+      const da = new Date(a.Date || a.date || a.maintenance_date || 0);
+      const db = new Date(b.Date || b.date || b.maintenance_date || 0);
+      return db - da;
+    })[0];
+    const lastAction = recentLog.AI_Recommendation || recentLog.Resolution || recentLog.Action_Taken || '';
+    if (lastAction && lastAction.length > 10) {
+      actions.push({ text: `Follow up on previous action: "${lastAction.substring(0, 80)}"`, priority: 'Medium', icon: '📋' });
+    }
+  }
+
+  // ─ SOP reference if available ─
+  if (item.recommendation?.source === 'SOP' && item.recommendation?.reference) {
+    actions.push({ text: `Refer to ${item.recommendation.reference} for detailed procedure`, priority: 'Low', icon: '📖' });
+  }
+
+  // ─ Log update (always last) ─
   actions.push({ text: 'Update maintenance log after completion', priority: 'Low', icon: '📝' });
 
-  return actions.slice(0, 4);
+  return actions.slice(0, 5);
 }
 
 // ─── Plant Statistics ───────────────────────────────────────────────────
