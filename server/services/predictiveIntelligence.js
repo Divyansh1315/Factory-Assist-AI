@@ -299,7 +299,10 @@ function firstPositiveNumber(record, keys) {
 }
 
 function roundTo(value, increment) {
-  return Math.round(value / increment) * increment;
+  const result = Math.round(value / increment) * increment;
+  // Avoid floating-point artifacts (e.g. 3.9000000000000004)
+  const decimals = increment < 1 ? Math.ceil(-Math.log10(increment)) : 0;
+  return Number(result.toFixed(decimals));
 }
 
 function predictFailureMode(logs) {
