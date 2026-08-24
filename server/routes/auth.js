@@ -110,6 +110,28 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// POST /api/auth/demo-login — Instant guest access (no credentials needed)
+router.post('/demo-login', (req, res) => {
+  try {
+    const demoUser = {
+      id: 'demo-user-001',
+      name: 'Demo Visitor',
+      email: 'demo@factoryassist.app',
+      role: 'Plant Manager'
+    };
+
+    const token = generateToken(demoUser);
+
+    res.json({
+      token,
+      user: { id: demoUser.id, name: demoUser.name, email: demoUser.email, role: demoUser.role }
+    });
+  } catch (error) {
+    console.error('Demo login error:', error);
+    res.status(500).json(createErrorResponse('Demo login failed', 'INTERNAL_ERROR'));
+  }
+});
+
 // POST /api/auth/forgot-password
 router.post('/forgot-password', (req, res) => {
   const { email } = req.body;

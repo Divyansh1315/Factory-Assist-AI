@@ -41,6 +41,16 @@ export function AuthProvider({ children }) {
     setUser(userData);
   }, []);
 
+  const loginAsGuest = useCallback(async () => {
+    const res = await fetch('/api/auth/demo-login', { method: 'POST' });
+    if (!res.ok) throw new Error('Demo login failed');
+    const data = await res.json();
+    localStorage.setItem('fa_token', data.token);
+    setToken(data.token);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem('fa_token');
     setToken(null);
@@ -50,7 +60,7 @@ export function AuthProvider({ children }) {
   const isAuthenticated = !!token && !!user;
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, isAuthenticated, login, loginAsGuest, logout }}>
       {children}
     </AuthContext.Provider>
   );

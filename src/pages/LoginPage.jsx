@@ -8,7 +8,8 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [demoLoading, setDemoLoading] = useState(false);
+  const { login, loginAsGuest } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -41,6 +42,19 @@ export default function LoginPage() {
       setError('Unable to connect to server');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setError('');
+    setDemoLoading(true);
+    try {
+      await loginAsGuest();
+      navigate('/');
+    } catch {
+      setError('Demo login failed. Please try again.');
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -94,8 +108,21 @@ export default function LoginPage() {
             <Link to="/forgot-password" className="form-link">Forgot password?</Link>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+          <button type="submit" className="btn btn-primary btn-full" disabled={loading || demoLoading}>
             {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-demo btn-full"
+            onClick={handleDemoLogin}
+            disabled={loading || demoLoading}
+          >
+            {demoLoading ? 'Loading demo...' : 'Try Demo — No Login Required'}
           </button>
 
           <p className="form-footer">
