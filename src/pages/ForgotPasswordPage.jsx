@@ -41,9 +41,9 @@ export default function ForgotPasswordPage() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <img src="/uno-minda-logo.svg" alt="Uno Minda Logo" className="auth-logo-img" />
+          <img src="/factory-icon.svg" alt="FactoryAssist AI logo" className="auth-logo-img" />
           <h1>FactoryAssist AI</h1>
-          <p>Uno Minda Limited</p>
+          <p>AI-Powered Manufacturing Intelligence</p>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>

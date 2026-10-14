@@ -28,10 +28,10 @@ export default function NavBar() {
   return (
     <nav className="navbar">
       <div className="navbar-brand">
-        <img src="/uno-minda-logo.svg" alt="Uno Minda" className="brand-logo-img" />
+        <img src="/factory-icon.svg" alt="FactoryAssist AI" className="brand-logo-img" />
         <div className="brand-text">
           <h1>FactoryAssist AI</h1>
-          <span className="brand-subtitle">Uno Minda Limited</span>
+          <span className="brand-subtitle">AI-Powered Manufacturing Intelligence</span>
         </div>
       </div>
       <ul className="navbar-links">

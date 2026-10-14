@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="FactoryAssist AI">
+  <defs>
+    <linearGradient id="faGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a56db"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#faGrad)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Factory body with roofline teeth -->
+    <path d="M14 46 V30 l10 6 V30 l10 6 V22 l16 10 V46 Z" fill="#ffffff" stroke="#ffffff"/>
+    <!-- Smokestack -->
+    <path d="M18 30 V18 h6 V34" fill="#ffffff" stroke="#ffffff"/>
+  </g>
+  <!-- Windows / doors cut-outs in brand color -->
+  <g fill="#1a56db">
+    <rect x="20" y="38" width="5" height="6" rx="1"/>
+    <rect x="30" y="38" width="5" height="6" rx="1"/>
+    <rect x="40" y="38" width="5" height="6" rx="1"/>
+  </g>
+</svg>
